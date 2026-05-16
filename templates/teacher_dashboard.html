@@ -1,0 +1,694 @@
+{% extends "base.html" %}
+{% block title %}Teacher Dashboard{% endblock %}
+{% block body %}
+<style>
+/* 🎨 Moderate Proportions (Balanced Middle Ground) */
+:root {
+    --primary: #7c3aed;
+    --sidebar-bg: #140024;
+    --topbar-bg: #9333ea;
+    --topbar-height: 65px; /* Moderate height */
+}
+
+body {
+    margin: 0;
+    font-family: 'Segoe UI', sans-serif;
+    background: #0a0016;
+    color: #e2e8f0;
+    transition: background 0.3s, color 0.3s;
+    overflow-x: hidden;
+    font-size: 15px; /* Moderate base font */
+}
+
+/* ☀ Light Mode Overrides */
+body.light-mode { background: #f8fafc; color: #1e293b; }
+body.light-mode .topbar { background: #fff !important; color: #1e293b; border-bottom: 1px solid #e2e8f0 !important; }
+body.light-mode .sidebar { background: #fff; border-right: 1px solid #e2e8f0; }
+body.light-mode .sidebar-logo { color: #1e293b !important; }
+body.light-mode .sidebar a { color: #64748b !important; }
+body.light-mode .sidebar a.active, body.light-mode .sidebar a:hover { background: rgba(124, 58, 237, 0.1); color: #7c3aed !important; }
+body.light-mode .page { background: #f8fafc; }
+body.light-mode .section { background: #fff; border: 1px solid #e2e8f0; }
+body.light-mode .filter-row { background: #f1f5f9; border: 1px solid #e2e8f0; }
+body.light-mode .filter-select { background: #fff; color: #1e293b; border-color: #cbd5e1; }
+
+/* 🔷 Topbar */
+.topbar { 
+    background: var(--topbar-bg) !important; 
+    height: var(--topbar-height) !important;
+    padding: 0 30px !important; 
+    display: flex !important; 
+    align-items: center !important; 
+    justify-content: space-between !important;
+    position: fixed; top: 0; left: 0; right: 0; width: 100%; z-index: 1100;
+}
+
+.topbar-brand { 
+    display: flex; align-items: center; gap: 12px; font-weight: 700;
+    font-size: 20px; color: #fff;
+}
+
+.topbar-right { display: flex; align-items: center; gap: 18px; }
+
+.theme-toggle {
+    background: rgba(255,255,255,0.12); padding: 6px 15px; border-radius: 20px;
+    cursor: pointer; display: flex; align-items: center; gap: 8px;
+    border: 1px solid rgba(255,255,255,0.2); font-size: 13px;
+}
+.theme-toggle .sun-icon { width: 12px; height: 12px; background: #ffaa00; border-radius: 50%; box-shadow: 0 0 8px #ffaa00; }
+
+.topbar-user { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; color: #fff; }
+
+.logout-btn {
+    background: rgba(255,255,255,0.1); color: #fff; padding: 6px 18px;
+    border-radius: 18px; border: 1px solid rgba(255,255,255,0.2);
+    font-weight: 700; text-decoration: none; font-size: 13px;
+}
+
+/* 📂 Sidebar */
+.sidebar { 
+    background: var(--sidebar-bg); width: 250px !important; 
+    position: fixed; top: var(--topbar-height); left: 0;
+    height: calc(100vh - var(--topbar-height)); z-index: 1000;
+    padding-top: 25px !important; border-right: 1px solid rgba(255,255,255,0.05);
+}
+
+.sidebar-logo { 
+    text-align: center; font-weight: 700; color: #fff; font-size: 17px; 
+    padding-bottom: 25px !important; text-transform: uppercase; letter-spacing: 1px;
+}
+
+.sidebar a { 
+    display: flex; align-items: center; gap: 12px; padding: 15px 28px; 
+    font-size: 14px; color: #cbd5f5; text-decoration: none;
+    border-left: 4px solid transparent; transition: 0.2s;
+}
+
+.sidebar a.active, .sidebar a:hover {
+    background: linear-gradient(90deg, rgba(124, 58, 237, 0.25), transparent);
+    color: #fff; border-left-color: #a855f7;
+}
+
+/* 📄 Page Content */
+.page { 
+    margin-left: 250px; margin-top: var(--topbar-height); padding: 35px; 
+}
+
+.container { max-width: 1150px; margin: 0 auto; }
+
+.stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; margin-bottom: 35px; }
+.stat-card { padding: 25px !important; border-radius: 18px !important; transition: 0.3s !important; cursor: pointer; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.3); }
+.stat-card:hover { transform: translateY(-6px); filter: brightness(1.1); }
+.stat-card.total { background: linear-gradient(135deg, #a855f7, #7c3aed); }
+.stat-card.risk  { background: linear-gradient(135deg, #ef4444, #dc2626); }
+.stat-card.safe  { background: linear-gradient(135deg, #22c55e, #16a34a); }
+.stat-card.avg   { background: linear-gradient(135deg, #f59e0b, #d97706); }
+
+.stat-card .label { font-size: 14px; opacity: 0.9; margin-bottom: 10px; font-weight: 500; color: #fff; }
+.stat-card .value { font-size: 36px; font-weight: 800; color: #fff; }
+
+.insight { background: rgba(147, 51, 234, 0.1); border-left: 5px solid #9333ea; padding: 18px 25px; border-radius: 12px; margin-bottom: 35px; color: #eee; font-size: 15px; }
+
+/* Filters Row */
+.filter-row { display: flex; gap: 15px; align-items: center; margin-bottom: 35px; background: rgba(255,255,255,0.03); padding: 12px 22px; border-radius: 15px; border: 1px solid rgba(255,255,255,0.05); }
+.filter-group { display: flex; align-items: center; gap: 10px; }
+.filter-group label { font-size: 12px; color: #888; font-weight: 700; text-transform: uppercase; }
+.filter-select { background: #1f0035; border: 1px solid #444; color: #fff; padding: 8px 15px; border-radius: 10px; min-width: 160px; outline: none; font-size: 14px; }
+.btn-reset { background: rgba(255,255,255,0.05); border: 1px solid #444; color: #fff; padding: 8px 20px; border-radius: 10px; cursor: pointer; text-decoration: none; font-size: 14px; font-weight: 600; }
+</style>
+
+<div class="topbar">
+  <div class="topbar-brand">
+    <span style="font-size: 26px">🎓</span>
+    <span>Student Performance System</span>
+  </div>
+
+  <div class="topbar-right">
+    <div class="theme-toggle" onclick="toggleMode()">
+        <div class="sun-icon"></div>
+        <span>Light</span>
+    </div>
+
+    <div class="topbar-user">
+        <span style="font-size: 24px">🧑‍🏫</span>
+        <span>{{ session.username }}</span>
+    </div>
+
+    <a href="/logout" class="logout-btn">Logout</a>
+  </div>
+</div>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-logo">Teacher Panel</div>
+    <a href="/teacher" class="active">📊 Dashboard</a>
+    <a href="/teacher/analytics">📈 Analytics</a>
+    <a href="/teacher/auto_predict">⚡ Auto Predict</a>
+    <a href="/teacher/bulk-predict">📂 Bulk Predict</a>
+    <a href="/teacher/feedback" style="position: relative;">
+        👪 Parent Feedback
+        {% if open_feedback_count > 0 %}
+        <span style="position: absolute; top: 12px; right: 20px; background: #ef4444; color: white; font-size: 10px; padding: 2px 6px; border-radius: 10px; font-weight: bold; box-shadow: 0 0 10px rgba(239,68,68,0.5);">{{ open_feedback_count }}</span>
+        {% endif %}
+    </a>
+    <a href="/teacher/remarks">💬 Teacher Remarks</a>
+    <a href="/teacher/students">👨‍🎓 All Students</a>
+    <a href="/teacher/email_alerts">📧 Email Alerts</a>
+    <a href="/teacher/absent_alerts">🔔 Absent Alerts</a>
+    <a href="/teacher/attendance_history">📚 Attendance History</a>
+    <a href="/teacher/add-student">➕ Add Student</a>
+
+    <div class="divider" style="height:1px; background:rgba(255,255,255,0.1); margin: 20px 28px"></div>
+    <a href="/logout">🚪 Logout</a>
+  </nav>
+
+  <div class="page">
+    <div class="container">
+      <h1 style="font-size:32px; margin-bottom:6px; font-weight:800">Welcome, {{ (teacher.name if teacher else session.username).title() }} 👋</h1>
+      <p class="page-sub" style="margin-bottom:35px; opacity:0.7; font-size:17px">Here's your class overview</p>
+
+      <!-- Filters Row -->
+      <form action="/teacher" method="GET" class="filter-row">
+        <div class="filter-group">
+            <label>Class</label>
+            <select name="class" class="filter-select" onchange="this.form.submit()">
+                <option value="">All Classes</option>
+                {% for c in classes %}
+                <option value="{{ c }}" {% if sel_class == c|string %}selected{% endif %}>{{ c }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="filter-group" style="margin-left: 15px">
+            <label>Section</label>
+            <select name="section" class="filter-select" onchange="this.form.submit()">
+                <option value="">All Sections</option>
+                {% for s in sections %}
+                <option value="{{ s }}" {% if sel_section == s|string %}selected{% endif %}>{{ s }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <a href="/teacher" class="btn-reset" style="margin-left: 15px">Reset</a>
+      </form>
+
+      <!-- Stat Cards -->
+      <div class="stat-grid">
+        <div class="stat-card total" onclick="location.href='/teacher/students'">
+            <div class="label">Total Students</div><div class="value">{{ total }}</div>
+        </div>
+        <div class="stat-card risk" onclick="location.href='/teacher/students?risk=1'">
+          <div class="label">At Risk</div><div class="value">{{ at_risk }}</div>
+        </div>
+        <div class="stat-card safe" onclick="location.href='/teacher/students?risk=0'">
+          <div class="label">Safe Students</div><div class="value">{{ total - at_risk }}</div>
+        </div>
+        <div class="stat-card avg" onclick="location.href='/teacher/analytics'">
+          <div class="label">Class Average</div><div class="value">{{ avg_score }}</div>
+        </div>
+      </div>
+
+      <div class="insight">
+        📊 Class average score is <b style="color: #a855f7">{{ avg_score }}/100</b> with <b style="color: #a855f7">{{ avg_att }}%</b> average attendance.
+        <b style="color:#ef4444">{{ risk_pct }}%</b> of students are at risk.
+      </div>
+
+      <!-- Quick actions -->
+      <div style="display:flex; gap:15px; margin-bottom:40px">
+        <a href="/teacher/bulk-predict" class="btn" style="background:#10b981; color:#fff; padding:15px 28px; border-radius:12px; font-weight:700; display:flex; align-items:center; gap:10px; text-decoration:none; transition:0.3s; box-shadow:0 8px 20px rgba(16, 185, 129, 0.3); font-size:14px">📂 Bulk Predict (Upload CSV)</a>
+        <a href="/teacher/students" class="btn" style="background:transparent; border:2px solid #7c3aed; color:#a78bfa; padding:15px 28px; border-radius:12px; font-weight:700; display:flex; align-items:center; gap:10px; text-decoration:none; transition:0.3s; font-size:14px">🏆 View All Students</a>
+      </div>
+
+
+
+      <!-- Parent Feedback Section -->
+      <div class="section" style="background: rgba(255,255,255,0.02); border-radius: 20px; padding: 25px; border: 1px solid rgba(255,255,255,0.05); margin-top: 30px;">
+        <h2 style="font-size: 22px; margin-bottom: 20px; display: flex; align-items: center; gap: 12px; font-weight: 800">
+            <span style="color: #a855f7; font-size: 26px">👪</span> Parent Feedback & Concerns
+        </h2>
+        {% if feedback_list %}
+        <div class="tbl-wrap">
+          <table style="width: 100%; border-collapse: separate; border-spacing: 0 8px">
+            <thead>
+                <tr style="text-align: left; background: rgba(147, 51, 234, 0.12)">
+                    <th style="padding: 12px 18px; border-radius: 12px 0 0 12px; color: #a855f7; font-size: 13px">PARENT NAME</th>
+                    <th style="padding: 12px 18px; color: #a855f7; font-size: 13px">STUDENT (ID)</th>
+                    <th style="padding: 12px 18px; color: #a855f7; font-size: 13px">MESSAGE</th>
+                    <th style="padding: 12px 18px; color: #a855f7; font-size: 13px">DATE</th>
+                    <th style="padding: 12px 18px; border-radius: 0 12px 12px 0; color: #a855f7; font-size: 13px">ACTION</th>
+                </tr>
+            </thead>
+            <tbody>
+              {% for f in feedback_list %}
+              <tr style="background: rgba(255,255,255,0.03); transition: 0.2s">
+                <td style="padding: 12px 18px; border-radius: 12px 0 0 12px"><b>{{ f.parent_name }}</b></td>
+                <td style="padding: 12px 18px">{{ f.student_code }}</td>
+                <td style="padding: 12px 18px; max-width: 300px; white-space: normal;">{{ f.message }}</td>
+                <td style="padding: 12px 18px; font-size: 12px; opacity: 0.7;">{{ f.created_at[:10] }}</td>
+                <td style="padding: 12px 18px; border-radius: 0 12px 12px 0">
+                    <div style="display:flex; gap:8px;">
+                        <form action="/teacher/resolve-feedback/{{ f.id }}" method="POST">
+                            <button type="submit" class="btn btn-sm btn-round" style="background: rgba(34,197,94,0.2); color: #22c55e; border: 1px solid #22c55e; padding: 4px 10px;">Resolve</button>
+                        </form>
+                        <form action="/teacher/delete-feedback/{{ f.id }}" method="POST" onsubmit="return confirm('Delete message?')">
+                            <button type="submit" class="btn btn-sm" style="background: rgba(239,68,68,0.2); color: #ef4444; border: 1px solid #ef4444; padding: 6px 10px; border-radius: 6px;" title="Delete Message">🗑️</button>
+                        </form>
+                    </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="empty" style="padding: 50px; text-align: center; opacity: 0.5; font-size: 16px">💬 No parent feedback received yet.</div>
+        {% endif %}
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Premium Neon Chatbot Button -->
+<div id="chatbot-icon" onclick="toggleChat()">💬</div>
+
+<!-- Translucent Neon Chatbot Box -->
+<div id="chatbot-box" style="display:none;">
+    <div id="chat-header">
+        <div class="header-title">
+            <span>🤖</span>
+            <span>AI Academic Assistant</span>
+        </div>
+        <button class="clear-btn" onclick="clearChat()" title="Clear Chat History">🗑️</button>
+    </div>
+
+    <!-- Messages Container -->
+    <div id="chat-body"></div>
+
+    <!-- Footer Input Area -->
+    <div id="chat-footer">
+        <input type="text" id="chat-input" placeholder="Ask about student or class performance..." onkeypress="handleKey(event)">
+        <button id="chat-send-btn" onclick="sendMessage()">➤</button>
+    </div>
+</div>
+
+<style>
+/* Premium Neon Floating Button */
+#chatbot-icon {
+    position: fixed;
+    bottom: 30px;
+    right: 30px;
+    background: linear-gradient(135deg, #7c3aed, #9333ea);
+    color: white;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 26px;
+    box-shadow: 0 8px 32px rgba(124, 58, 237, 0.5), inset 0 2px 4px rgba(255, 255, 255, 0.3);
+    z-index: 2000;
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    animation: floatAnimation 3s ease-in-out infinite;
+}
+
+#chatbot-icon:hover {
+    transform: scale(1.1) rotate(12deg);
+    box-shadow: 0 12px 40px rgba(124, 58, 237, 0.7);
+}
+
+@keyframes floatAnimation {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+}
+
+/* Translucent Neon Chat Box */
+#chatbot-box {
+    position: fixed;
+    bottom: 105px;
+    right: 30px;
+    width: 400px;
+    height: 550px;
+    background: rgba(20, 0, 36, 0.95);
+    backdrop-filter: blur(15px);
+    border: 1px solid rgba(124, 58, 237, 0.3);
+    border-radius: 24px;
+    display: none;
+    flex-direction: column;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7), 0 0 20px rgba(124, 58, 237, 0.2);
+    z-index: 2000;
+    overflow: hidden;
+    transition: all 0.3s cubic-bezier(0.1, 0.8, 0.25, 1);
+}
+
+/* Chat Header */
+#chat-header {
+    background: linear-gradient(90deg, #7c3aed, #9333ea);
+    padding: 18px 24px;
+    font-weight: 700;
+    font-size: 16px;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+}
+
+#chat-header .header-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+#chat-header .clear-btn {
+    background: rgba(255, 255, 255, 0.15);
+    border: none;
+    color: white;
+    padding: 6px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    width: 28px;
+    height: 28px;
+}
+
+#chat-header .clear-btn:hover {
+    background: rgba(239, 68, 68, 0.3);
+    transform: scale(1.1);
+}
+
+/* Chat Body */
+#chat-body {
+    flex: 1;
+    padding: 20px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    scroll-behavior: smooth;
+}
+
+/* Messages styling */
+.chat-msg {
+    max-width: 85%;
+    padding: 12px 18px;
+    border-radius: 18px;
+    font-size: 14px;
+    line-height: 1.5;
+    animation: msgFadeIn 0.3s ease;
+}
+
+.chat-msg.user {
+    align-self: flex-end;
+    background: linear-gradient(135deg, #7c3aed, #6366f1);
+    color: white;
+    border-bottom-right-radius: 4px;
+    box-shadow: 0 4px 15px rgba(124, 58, 237, 0.3);
+}
+
+.chat-msg.bot {
+    align-self: flex-start;
+    background: rgba(255, 255, 255, 0.08);
+    color: #f1f5f9;
+    border-bottom-left-radius: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+@keyframes msgFadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Suggested Question Chips */
+.quick-chips-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+    animation: msgFadeIn 0.4s ease;
+}
+
+.quick-chip {
+    background: rgba(124, 58, 237, 0.1);
+    border: 1px solid rgba(124, 58, 237, 0.3);
+    color: #c084fc;
+    padding: 8px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-weight: 500;
+}
+
+.quick-chip:hover {
+    background: rgba(124, 58, 237, 0.25);
+    border-color: #a855f7;
+    color: #f3e8ff;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(124, 58, 237, 0.2);
+}
+
+/* Typing Indicator Animation */
+.typing-indicator {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(255, 255, 255, 0.08);
+    padding: 12px 18px;
+    border-radius: 18px;
+    border-bottom-left-radius: 4px;
+    align-self: flex-start;
+    width: fit-content;
+    animation: msgFadeIn 0.3s ease;
+}
+
+.typing-indicator span {
+    width: 8px;
+    height: 8px;
+    background-color: #a855f7;
+    border-radius: 50%;
+    display: inline-block;
+    animation: bounce 1.4s infinite ease-in-out both;
+}
+
+.typing-indicator span:nth-child(1) { animation-delay: -0.32s; }
+.typing-indicator span:nth-child(2) { animation-delay: -0.16s; }
+
+@keyframes bounce {
+    0%, 80%, 100% { transform: scale(0); }
+    40% { transform: scale(1); }
+}
+
+/* Chat Footer */
+#chat-footer {
+    padding: 16px 20px;
+    display: flex;
+    gap: 10px;
+    background: rgba(15, 0, 27, 0.6);
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+#chat-input {
+    flex: 1;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    color: white;
+    padding: 10px 16px;
+    outline: none;
+    font-size: 14px;
+    transition: all 0.3s;
+}
+
+#chat-input:focus {
+    border-color: #a855f7;
+    background: rgba(255, 255, 255, 0.08);
+    box-shadow: 0 0 10px rgba(124, 58, 237, 0.2);
+}
+
+#chat-send-btn {
+    background: linear-gradient(135deg, #7c3aed, #9333ea);
+    border: none;
+    color: white;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    cursor: pointer;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    box-shadow: 0 4px 12px rgba(124, 58, 237, 0.3);
+}
+
+#chat-send-btn:hover {
+    transform: scale(1.05);
+    background: linear-gradient(135deg, #8b5cf6, #a855f7);
+    box-shadow: 0 6px 16px rgba(124, 58, 237, 0.5);
+}
+</style>
+
+<script>
+const role = "teacher";
+
+// Load chat history from localStorage on page load
+document.addEventListener("DOMContentLoaded", () => {
+    loadChatHistory();
+});
+
+function loadChatHistory() {
+    let key = "chat_history_sps_" + role;
+    let history = JSON.parse(localStorage.getItem(key) || "[]");
+    let chatBody = document.getElementById("chat-body");
+    
+    chatBody.innerHTML = "";
+    
+    if (history.length === 0) {
+        addMessage("🤖 Hello Teacher! I have parsed our system-wide student performance metrics. I can answer questions about class standings, best performing groups, at-risk rosters, or attendance analyses. How can I help you today?", "bot", false);
+        addQuickActions();
+    } else {
+        history.forEach(item => {
+            addMessage(item.text, item.sender, false);
+        });
+    }
+}
+
+function saveLocalMessage(text, sender) {
+    let key = "chat_history_sps_" + role;
+    let history = JSON.parse(localStorage.getItem(key) || "[]");
+    history.push({text: text, sender: sender});
+    localStorage.setItem(key, JSON.stringify(history));
+}
+
+function clearChat() {
+    if (confirm("Clear conversation history?")) {
+        let key = "chat_history_sps_" + role;
+        localStorage.removeItem(key);
+        loadChatHistory();
+    }
+}
+
+function toggleChat() {
+    let box = document.getElementById("chatbot-box");
+    let isOpening = box.style.display === "none";
+    box.style.display = isOpening ? "flex" : "none";
+    
+    if (isOpening) {
+        document.getElementById("chat-input").focus();
+        let chatBody = document.getElementById("chat-body");
+        chatBody.scrollTop = chatBody.scrollHeight;
+    }
+}
+
+function addQuickActions() {
+    let chatBody = document.getElementById("chat-body");
+    let actions = [
+        { label: "⚠️ At-Risk List", text: "Show at-risk students" },
+        { label: "🏆 Top Class", text: "Which class performs best?" },
+        { label: "📈 Performance Summary", text: "Explain analytics" },
+        { label: "📅 Attendance Trends", text: "Why is attendance low?" }
+    ];
+    
+    let html = `<div id="quick-actions" class="quick-chips-container">`;
+    actions.forEach(a => {
+        html += `<button class="quick-chip" onclick="sendQuickMessage('${a.text}')">${a.label}</button>`;
+    });
+    html += `</div>`;
+    chatBody.innerHTML += html;
+    chatBody.scrollTop = chatBody.scrollHeight;
+}
+
+function sendQuickMessage(text) {
+    document.getElementById("quick-actions")?.remove();
+    document.getElementById("dynamic-suggestions")?.remove();
+    addMessage(text, "user");
+    fetchReply(text);
+}
+
+// Keep the input active
+function handleKey(event) {
+    if (event.key === "Enter") sendMessage();
+}
+
+function sendMessage() {
+    let input = document.getElementById("chat-input");
+    let message = input.value.trim();
+    if (!message) return;
+    
+    document.getElementById("quick-actions")?.remove();
+    document.getElementById("dynamic-suggestions")?.remove();
+    addMessage(message, "user");
+    input.value = "";
+    fetchReply(message);
+}
+
+function addMessage(text, sender, persist = true) {
+    let chatBody = document.getElementById("chat-body");
+    let formattedText = text.replace(/\n/g, '<br>');
+    
+    if (sender === "user") {
+        chatBody.innerHTML += `<div class="chat-msg user">${formattedText}</div>`;
+    } else {
+        chatBody.innerHTML += `<div class="chat-msg bot">${formattedText}</div>`;
+    }
+    
+    if (persist) {
+        saveLocalMessage(text, sender);
+    }
+    
+    chatBody.scrollTop = chatBody.scrollHeight;
+}
+
+function addSuggestions(suggestions) {
+    if (!suggestions || suggestions.length === 0) return;
+    let chatBody = document.getElementById("chat-body");
+    document.getElementById("dynamic-suggestions")?.remove();
+    
+    let html = `<div id="dynamic-suggestions" class="quick-chips-container">`;
+    suggestions.forEach(s => {
+        html += `<button class="quick-chip" onclick="sendQuickMessage('${s}')">${s}</button>`;
+    });
+    html += `</div>`;
+    chatBody.innerHTML += html;
+    chatBody.scrollTop = chatBody.scrollHeight;
+}
+
+function fetchReply(message) {
+    let chatBody = document.getElementById("chat-body");
+    
+    // Typing indicator
+    let loaderId = "loader-" + Date.now();
+    chatBody.innerHTML += `
+        <div id="${loaderId}" class="typing-indicator">
+            <span></span>
+            <span></span>
+            <span></span>
+        </div>
+    `;
+    chatBody.scrollTop = chatBody.scrollHeight;
+
+    fetch("/chatbot", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: message })
+    })
+    .then(res => res.json())
+    .then(data => {
+        document.getElementById(loaderId)?.remove();
+        addMessage(data.reply, "bot");
+        if (data.suggestions) {
+            addSuggestions(data.suggestions);
+        }
+    })
+    .catch(err => {
+        document.getElementById(loaderId)?.remove();
+        addMessage("❌ Error: Could not connect to AI assistant. Please try again.", "bot", false);
+    });
+}
+</script>
+{% endblock %}

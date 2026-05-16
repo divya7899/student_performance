@@ -1,0 +1,11 @@
+.env
+venv/
+__pycache__/
+*.db
+*.pkl
+sent_emails.log
+data/bulk_results.csv
+data/students_data.csv
+out.html
+*.pyc
+.gemini/
